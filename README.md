@@ -19,10 +19,12 @@ Es una página web sin dependencias: basta abrir `index.html` en un navegador. P
 | Capítulo 2 | Bosque de Huiros | Nota de la Ayuda | Rescatar a Chispa, alternar personajes y liberar redes fantasma |
 | Capítulo 3 | Isla de los Pingüinos | Nota de la Familia | Canto guía cargado para llevar a las crías con sus familias |
 | Capítulo 4 | El Puerto | Nota del Respeto | Ruta Segura con boyas en orden, esquivar el ruido de los barcos |
+| Capítulo 5 | El Morro | Nota del Valor | Encontrar a los amigos perdidos en la niebla cantando y mantener el canto en coro hasta disolver la Camanchaca |
 | Capítulo 6 | El Muelle Fiscal | Nota de la Amistad | Avistamientos, fotos de salto y coletazo para Flor, canto en el hidrófono |
+| Capítulo 7 | La Plaza | Nota de la Memoria | Saludar a los botes de la fiesta, recibir la nota de la Abuela Yaku, cantar las siete notas y dar el gran salto para la foto final; incluye escena post-créditos |
 | Nivel extra | Costa | — | «¿Quién sopla?»: reconocer ballenas por la forma de su soplo |
 
-Los capítulos 5 y 7 (El Morro y la Plaza) están descritos en [`diseno/historia.md`](diseno/historia.md).
+La historia completa de los siete capítulos está en [`diseno/historia.md`](diseno/historia.md).
 
 ## Estructura
 
