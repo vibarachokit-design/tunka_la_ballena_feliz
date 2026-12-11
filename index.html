@@ -88,8 +88,8 @@ canvas#g{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display
 #hud .sp{flex:1}
 .ib{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:3px solid var(--line);background:rgba(7,59,92,.8);color:var(--ivory);font:800 20px/1 "Baloo 2";cursor:pointer;display:grid;place-items:center}
 .ib svg{width:22px;height:22px}
-#say{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%) translateY(-12px);opacity:0;transition:.25s;z-index:4;max-width:min(560px,80vw);display:flex;gap:10px;align-items:center;background:var(--ivory);color:var(--line);border:3px solid var(--line);border-radius:22px;padding:6px 16px 6px 6px;pointer-events:none}
-#say.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#say{position:fixed;left:max(16px,env(safe-area-inset-left));right:calc(max(22px,env(safe-area-inset-right)) + clamp(200px,30vmin,290px));bottom:max(14px,env(safe-area-inset-bottom));margin-inline:auto;width:fit-content;max-width:640px;transform:translateY(14px);opacity:0;transition:.25s;z-index:4;display:flex;gap:10px;align-items:center;background:var(--ivory);color:var(--line);border:3px solid var(--line);border-radius:22px;padding:6px 16px 6px 6px;pointer-events:none;box-shadow:0 5px 0 rgba(22,46,70,.5)}
+#say.on{opacity:1;transform:none}
 #sayF{flex:none;width:64px;height:58px;border-radius:14px;background-color:#ffe9b8;background-repeat:no-repeat}
 #sayT{font-weight:700;font-size:clamp(15px,2.2vw,19px);line-height:1.25}
 .rb{position:fixed;border-radius:50%;border:4px solid var(--line);box-shadow:0 6px 0 var(--line);display:none;place-items:center;z-index:3;cursor:pointer;touch-action:none;padding:0}
@@ -261,19 +261,26 @@ const A=()=>G.act==='t'?G.t:G.c;
 let AC=null,M=null,muted=false;
 function audioInit(){
   if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return}
+  if(AMB&&AMB.ok)AMB.play().catch(()=>{});
   M=AC.createGain();M.gain.value=.8;M.connect(AC.destination);
   const n=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=n.getChannelData(0);let l=0;
   for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}
   const s=AC.createBufferSource();s.buffer=n;s.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=380;
-  const g=AC.createGain();g.gain.value=.09;s.connect(f).connect(g).connect(M);s.start();
+  const g=AC.createGain();g.gain.value=AMB&&AMB.ok?.02:.09;ambG=g;s.connect(f).connect(g).connect(M);s.start();
   const chords=[[146.8,220,293.7],[123.5,185,246.9],[164.8,246.9,329.6],[146.8,220,370]];let ci=0;
   const pad=()=>{if(!AC)return;const t=AC.currentTime;chords[ci++%4].forEach(fr=>{const o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.value=fr;gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(.022,t+2);gg.gain.linearRampToValueAtTime(0,t+7.5);o.connect(gg).connect(M);o.start(t);o.stop(t+7.6)});};
   pad();setInterval(pad,6000);
 }
 function tone(f,t0,dur,type='sine',vol=.2,f2){if(!AC||muted)return;const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(M);o.start(t);o.stop(t+dur+.05)}
 function noise(dur,freq,q,vol){if(!AC||muted)return;const b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=AC.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(M);s.start()}
+const SFXN={sing:4,eat:4,shell:4,splash:4,breathe:4,bub:4,bite:4,chirp:4,startle:4,free:4,note:4,tap:4,peep:4,horn:4};
+const SFXV={sing:.8,eat:.7,shell:.6,splash:.7,breathe:.6,bub:.6,bite:.7,chirp:.7,startle:.6,free:.7,note:.8,tap:.35,peep:.5,horn:.55};
+const SF={};let AMB=null,ambG=null;
+function loadSfx(){for(const k in SFXN){SF[k]=[];for(let i=1;i<=SFXN[k];i++){const a=new Audio();a.preload='auto';a.addEventListener('canplaythrough',()=>{a.ok=1},{once:true});a.src='a/sfx/'+k+i+'.mp3';SF[k].push(a)}}
+  AMB=new Audio();AMB.loop=true;AMB.volume=.35;AMB.addEventListener('canplaythrough',()=>{AMB.ok=1;if(ambG)ambG.gain.value=.02;if(AC&&!muted)AMB.play().catch(()=>{})},{once:true});AMB.src='a/sfx/amb1.mp3'}
+function sfx(k){if(muted)return true;const l=(SF[k]||[]).filter(a=>a.ok);if(!l.length)return false;const a=l[Math.floor(Math.random()*l.length)].cloneNode();a.volume=SFXV[k]||.6;a.play().catch(()=>{});return true}
 const PENTA=[293.7,329.6,370,440,493.9,587.3,659.3,740];
-const SND={
+const SYN={
   sing(){if(!AC||muted)return;const t=AC.currentTime;const o=AC.createOscillator(),g=AC.createGain(),v=AC.createOscillator(),vg=AC.createGain();
     o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(520,t+.35);o.frequency.exponentialRampToValueAtTime(410,t+.9);
     v.frequency.value=6;vg.gain.value=12;v.connect(vg).connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.12);g.gain.exponentialRampToValueAtTime(.001,t+1.1);
@@ -284,11 +291,12 @@ const SND={
   splash(){noise(.5,700,.7,.5)},breathe(){noise(.45,2400,.6,.35)},
   wake(){tone(392,0,.4,'triangle',.08,784)},bub(){noise(.25,1800,2,.25);tone(600,0,.2,'sine',.06,1100)},
   bite(){noise(.08,3000,3,.3)},chirp(){tone(1200,0,.12,'triangle',.08,1700);tone(1500,.12,.12,'triangle',.06,2000)},
-  startle(){tone(500,0,.5,'sawtooth',.06,180)},free(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.4,'triangle',.1))},
+  startle(){tone(500,0,.5,'sawtooth',.06,180)},peep(){tone(1900+Math.random()*300,0,.12,'triangle',.05,2500)},horn(){tone(110,0,.9,'sawtooth',.05);tone(165,0,.9,'sawtooth',.03)},free(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.4,'triangle',.1))},
   note(){[587,740,880,1175,1480].forEach((f,i)=>tone(f,i*.12,.7,'triangle',.12))},
   tap(){tone(880,0,.12,'triangle',.06)}
 };
 
+const SND={};for(const k of Object.keys(SYN))SND[k]=()=>{if(!sfx(k))SYN[k]()};
 /* ---------- input ---------- */
 const keys={};const joy={id:null,bx:0,by:0,x:0,y:0};
 addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=true;if(e.code==='Space'||e.code==='KeyJ'){actDown();e.preventDefault()}if(e.code==='Tab'||e.code==='KeyK'){doSwap();e.preventDefault()}});
@@ -318,7 +326,6 @@ function sayTick(dt){
   if(sayT>0){sayT-=dt;if(sayT<=0)$('say').classList.remove('on')}
   else if(Q.length){while(Q.length>1&&T-Q[0][3]>9)Q.shift();const[t,w,p]=Q.shift();$('sayT').textContent=t;face($('sayF'),w,p);$('say').classList.add('on');sayT=Math.max(2.8,t.length*.06);SND.tap()}
 }
-$('say').addEventListener('pointerdown',()=>{if(sayT>.4)sayT=.01});
 
 /* ---------- context action ---------- */
 let ctx=null;
@@ -485,7 +492,7 @@ function penguins(dt){
   G.fol=G.fol.filter(c=>c.st==='follow');
   const I=G.isles[G.isles.length-1];
   for(const c of G.chicks){c.t+=dt;
-    if(c.st==='lost'&&c.t%4<dt){G.fx.push({x:c.x+30*c.dir,y:c.y-140,l:0,m:1.3,k:'img',img:'g_chirp',s:.3});if(Math.abs(c.x-t.x)<1500)tone(1900+R()*300,0,.12,'triangle',.05,2500)}
+    if(c.st==='lost'&&c.t%4<dt){G.fx.push({x:c.x+30*c.dir,y:c.y-140,l:0,m:1.3,k:'img',img:'g_chirp',s:.3});if(Math.abs(c.x-t.x)<1500)SND.peep()}
     if(c.st==='wait'){c.y+=(S+34-c.y)*Math.min(1,dt*3);if(c.t%3<dt)G.fx.push({x:c.x,y:c.y-110,l:0,m:1.1,k:'img',img:'g_wobble',s:.25})}
     if(c.st==='home'&&!c.done){c.homeT=Math.min(1,c.homeT+dt*.8);const tx=G.FAM.x-200+c.slot*62,top=isleTopAt(I,tx),e=c.homeT;c.x=c.fx+(tx-c.fx)*e;c.y=c.fy+(top-c.fy)*e-Math.sin(e*Math.PI)*170;c.dir=-1;
       if(e>=1){c.done=1;G.goal++;G.reun=2.2;SND.free();puff(c.x,c.y-80,24,'spark','#F47C6B');
@@ -506,7 +513,7 @@ function port(dt){const t=G.t;
   for(const sh of G.ships){sh.x+=sh.dir*sh.sp*(G.slow?.35:1)*dt;if(sh.x>sh.x1)sh.dir=-1;if(sh.x<sh.x0)sh.dir=1;
     const w=(IMG[sh.img].width||380)*sh.s/2;
     if(!G.slow&&G.scare<=0&&Math.abs(t.x-sh.x)<w+30&&t.y<S+230){G.scare=1.4;t.vy=560;t.vx=(t.x<sh.x?-1:1)*380;G.dip=30;SND.startle();say('¡Uy! El ruido del motor asustó a Tunka. Espera a que pase el barco o nada más hondo.','pelu',7)}
-    else if(!G.slow&&G.warnT<=0&&Math.abs(t.x-sh.x)<w+650&&Math.sign(t.x-sh.x)===sh.dir&&t.y<S+300){G.warnT=8;say('¡Barco '+(sh.x>t.x?'a la derecha':'a la izquierda')+'! Nada más hondo hasta que pase.','pelu',7)}}
+    else if(!G.slow&&G.warnT<=0&&Math.abs(t.x-sh.x)<w+650&&Math.sign(t.x-sh.x)===sh.dir&&t.y<S+300){G.warnT=8;SND.horn();say('¡Barco '+(sh.x>t.x?'a la derecha':'a la izquierda')+'! Nada más hondo hasta que pase.','pelu',7)}}
   G.warnT=Math.max(0,G.warnT-dt);G.scare=Math.max(0,G.scare-dt);G.dip=Math.max(0,G.dip-dt*5);G.arr=Math.max(0,G.arr-dt);
   const nx=G.bu4.find(b=>!b.on);
   for(const b of G.bu4){if(b.on||Math.abs(t.x-b.x)>210||t.y>S+180)continue;
@@ -714,7 +721,7 @@ function showEnd(){if(mode==='end')return;mode='end';saveDone(chap);$('hud').cla
 $('bAgain').onclick=()=>{SND.tap();begin(chap);si=2;start()};
 $('bNextCh').onclick=()=>{SND.tap();begin(chap+1)};
 $('bHome').onclick=()=>{SND.tap();mode='title';$('hud').classList.remove('on');$('act').classList.remove('on');$('swap').classList.remove('on');$('say').classList.remove('on');chMenu();show('title')};
-$('bSnd').onclick=()=>{audioInit();muted=!muted;if(M)M.gain.value=muted?0:.8;$('sndW').style.display=muted?'none':''};
+$('bSnd').onclick=()=>{audioInit();muted=!muted;if(M)M.gain.value=muted?0:.8;if(AMB){if(muted)AMB.pause();else if(AMB.ok)AMB.play().catch(()=>{})}$('sndW').style.display=muted?'none':''};
 function tryFs(){const d=document.documentElement;try{const p=d.requestFullscreen&&d.requestFullscreen();if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 $('bFs').onclick=()=>{if(document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}else tryFs()};
 
@@ -726,7 +733,7 @@ addEventListener('resize',resize);resize();
 build(1);
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);if(mode==='blow')blowDraw(dt);else if(mode!=='load')draw();requestAnimationFrame(loop)}
-loadAll().then(()=>{makeFog();mode='title';chMenu();show('title');$('rot').classList.add('armed');requestAnimationFrame(loop)});
+loadSfx();loadAll().then(()=>{makeFog();mode='title';chMenu();show('title');$('rot').classList.add('armed');requestAnimationFrame(loop)});
 }
 </script>
 </body>
