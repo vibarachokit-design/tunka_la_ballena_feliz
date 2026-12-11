@@ -287,7 +287,7 @@ let AC=null,M=null,muted=false;
 function audioInit(){
   if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return}
   if(AMB&&AMB.ok)AMB.play().catch(()=>{});
-  setTimeout(()=>music(mode==='title'?'menu':'ch'+chap),50);
+  setTimeout(()=>music(mode==='play'?'ch'+chap:'menu'),50);
   M=AC.createGain();M.gain.value=.8;M.connect(AC.destination);
   const n=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=n.getChannelData(0);let l=0;
   for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5}

@@ -28,6 +28,8 @@ Los capítulos 5 y 7 (El Morro y la Plaza) están descritos en [`diseno/historia
 
 - `index.html`: todo el juego (HTML, CSS y JavaScript con canvas 2D; música y efectos generados con Web Audio).
 - `a/`: imágenes en WebP, convertidas desde los kits gráficos de cada capítulo.
+- `a/sfx/`: efectos de sonido generados con ElevenLabs (si falta alguno, el juego usa un sonido sintetizado).
+- `a/music/`: música por capítulo y por evento generada con ElevenLabs (ver `a/music/LEEME.md`).
 - `diseno/historia.md`: historia, personajes y diseño de los siete capítulos.
 - `herramientas/extraer_sprites.py`: script que separa poses de los atlas cuando los dibujos no calzan con la grilla.
 
