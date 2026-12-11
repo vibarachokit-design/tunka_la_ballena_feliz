@@ -113,6 +113,14 @@ canvas#g{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display
   <button class="ib" id="bFs" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <button class="ib" id="bHome" aria-label="Capítulos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
 </div>
+<style>
+#pol{position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 64px);z-index:4;background:#fff;padding:8px 8px 6px;border:3px solid var(--line);border-radius:6px;box-shadow:0 6px 0 rgba(22,46,70,.5);transform:translateX(140%) rotate(6deg);transition:transform .45s;pointer-events:none;text-align:center;color:var(--line);font-weight:800;font-size:14px}
+#pol.on{transform:rotate(-4deg)}#pol img{display:block;width:min(200px,26vw);aspect-ratio:10/7;object-fit:cover;background:#cde}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
+#ePics{display:flex;gap:12px;justify-content:center}#ePics img{width:min(150px,22vw);aspect-ratio:10/7;object-fit:cover;border:5px solid #fff;outline:3px solid var(--line);transform:rotate(-3deg)}#ePics img+img{transform:rotate(3deg)}
+@media (max-height:520px){#ePics img{width:min(110px,16vw)}}
+</style>
+<div id="pol"><img id="polI" alt="Foto de Flor"><span id="polT"></span></div><div id="flash"></div>
 <div id="say"><div id="sayF"></div><div id="sayT"></div></div>
 <button class="rb" id="act" aria-label="Acción"><i></i><img id="actI" src="a/note_gold.webp" alt=""><span id="actL">Cantar</span></button>
 <button class="rb" id="swap" aria-label="Cambiar personaje"><img src="a/u_swap.webp" alt=""><span>Cambiar</span></button>
@@ -139,6 +147,7 @@ canvas#g{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display
   <h2 id="eH"></h2>
   <div class="notes" id="nDots"></div>
   <p id="eStats"></p>
+  <div id="ePics"></div>
   <p class="yaku" id="eYaku"></p>
   <p class="fact" id="eFact"></p>
   <div class="row"><button class="btn" id="bNextCh">Siguiente capítulo</button><button class="btn alt" id="bAgain">Jugar de nuevo</button></div>
@@ -154,13 +163,13 @@ for(let i=0;i<20;i++)NAMES.push('t'+String(i).padStart(2,'0'));
 for(let i=1;i<=12;i++)NAMES.push('n'+String(i).padStart(2,'0'));
 for(let i=1;i<=2;i++)NAMES.push('r'+String(i).padStart(2,'0'));
 NAMES.push('i_mid','i_fore','pa01','pa05','pa10','pf01','pf08','cm02','cm04','cm05','g_chirp','g_fnote','g_wobble','p_nest','p_sign','p_star','p_stone','p_fish','u_fact','ri01','ri09','ri11','ri12','ri13','ri14','ri15');
-NAMES.push('q_mid','q_under','v1','v2','v6','cr01','cr04','cr06','cr08','cr12','b4_1','b4_2','b4_3','b4_4','p4_arrow','p4_prop','p4_note');
+NAMES.push('flor','m_deck','m_post','m_rail','m_ring','m_bitt','m_cam','m_bino','m_hydro','m_note','m_sky','m_under','q_mid','q_under','v1','v2','v6','cr01','cr04','cr06','cr08','cr12','b4_1','b4_2','b4_3','b4_4','p4_arrow','p4_prop','p4_note');
 for(let i=1;i<=12;i++)NAMES.push('pc'+String(i).padStart(2,'0'));
 const IMG={};let loaded=0;
 const loadAll=()=>Promise.all(NAMES.map(n=>new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>{loaded++;$('lfill').style.width=(loaded/NAMES.length*100)+'%';r()};im.src='a/'+n+'.webp';IMG[n]=im})));
 for(let i=3;i<=12;i++){const im=new Image();im.src='a/r'+String(i).padStart(2,'0')+'.webp'}
 /* atlas cells (re-extracted, whole frames) */
-const AT={tunka:[4,478,313],pelu:[4,439,344],chispa:[4,305,236],krill:[4,384,341]};
+const AT={flor:[5,221,300],tunka:[4,478,313],pelu:[4,439,344],chispa:[4,305,236],krill:[4,384,341]};
 
 /* ---------- world constants ---------- */
 const VH=1080,S=380,H=1500,FLOOR=H-210,TOP=S-430;
@@ -196,8 +205,16 @@ const CH={
    ['Abuela Yaku','t',7,'Busca la Ruta Segura: toca las boyas en orden, espera a que pasen los barcos y sube a respirar con cuidado.']],
   yaku:'«Las ballenas y los barcos pueden compartir la bahía si se respetan. Esa es la Nota del Respeto: ya tienes cuatro de siete.»',
   facts:['En la bahía de Mejillones se acordó una ruta para los barcos que ayuda a evitar choques con ballenas.','Cuando los barcos navegan más lento, las ballenas tienen más tiempo para apartarse.','Bajo el agua el sonido viaja muy lejos: el ruido de los motores puede confundir a las ballenas.','La Capitanía de Puerto de Mejillones es un edificio histórico frente al mar, construido en 1910.'],
-  intro:()=>{say('¡Cuánto barco! Yo vigilo desde el aire y te aviso.','pelu',4);say('Toca las boyas de la Ruta Segura en orden: roja, verde, amarilla y el faro.','pelu',4);say('Si un barco se acerca, sumérgete hasta que pase. Canta para ver el camino.','pelu',6)}}
+  intro:()=>{say('¡Cuánto barco! Yo vigilo desde el aire y te aviso.','pelu',4);say('Toca las boyas de la Ruta Segura en orden: roja, verde, amarilla y el faro.','pelu',4);say('Si un barco se acerca, sumérgete hasta que pase. Canta para ver el camino.','pelu',6)}},
+ 6:{name:'El Muelle Fiscal',sub:'La nota de la amistad',note:'Nota de la Amistad',noteImg:'m_note',ww:7400,bg:'m_under',fog:0,goalImg:'m_cam',goalN:5,
+  story:[['Narración','t',0,'Tunka llega al Muelle Fiscal, el corazón del pueblo. Desde el muelle, una niña la mira con sus binoculares.'],
+   ['Narración','t',7,'Es Flor, que sueña con ser bióloga marina. Quiere mostrarle a todo Mejillones que las ballenas viven en su bahía.'],
+   ['Abuela Yaku','t',7,'Ayuda a Flor a juntar pruebas: déjate ver en los círculos, salta y da coletazos para sus fotos, y canta junto al hidrófono.']],
+  yaku:'«Las personas y las ballenas pueden ser amigas cuando se conocen. Esa es la Nota de la Amistad.»',
+  facts:['Los científicos reconocen a cada ballena por las marcas de su cuerpo, su cola y su aleta dorsal, como si fueran huellas digitales.','Un hidrófono es un micrófono para escuchar bajo el agua: así se graban los cantos de las ballenas.','Las fotos y avistamientos que comparten las personas ayudan a los científicos a saber qué ballenas visitan la bahía.','Para mirar ballenas desde un bote hay que mantener distancia y avanzar despacio.'],
+  intro:()=>{say('¡Hola, ballena! Soy Flor. ¿Me ayudas a demostrar que vives en la bahía?','flor',5);say('Nada a los círculos frente al muelle y sube a respirar para que Flor te vea.','pelu',4);say('En la superficie, el botón hace un coletazo. ¡Flor quiere fotos de un salto y de un coletazo!','pelu',6)}}
 };
+const ORDER=[1,2,3,4,6];
 const PROF={"ri01": [0.391, 0.058, 0.022, 0.007, 0.014, 0.022, 0.022, 0.007, 0.007, 0.007, 0.007, 0.007, 0.022, 0.029, 0.014, 0.007, 0.007, 0.007, 0.022, 0.022, 0.029, 0.029, 0.022, 0.007, 0.007, 0.007, 0.022, 0.014, 0.014, 0.022, 0.116, 0.464], "ri09": [0.697, 0.479, 0.412, 0.398, 0.379, 0.37, 0.289, 0.218, 0.199, 0.18, 0.133, 0.076, 0.062, 0.047, 0.033, 0.028, 0.024, 0.014, 0.009, 0.005, 0.014, 0.028, 0.095, 0.152, 0.152, 0.161, 0.171, 0.308, 0.336, 0.389, 0.46, 0.616], "ri11": [0.638, 0.482, 0.402, 0.371, 0.348, 0.353, 0.366, 0.362, 0.188, 0.112, 0.085, 0.054, 0.027, 0.0, 0.0, 0.0, 0.031, 0.049, 0.076, 0.147, 0.152, 0.174, 0.232, 0.246, 0.232, 0.223, 0.223, 0.254, 0.375, 0.375, 0.384, 0.491], "ri13": [0.59, 0.404, 0.265, 0.235, 0.193, 0.151, 0.127, 0.12, 0.108, 0.072, 0.06, 0.048, 0.036, 0.018, 0.006, 0.006, 0.006, 0.012, 0.006, 0.006, 0.006, 0.012, 0.018, 0.036, 0.054, 0.157, 0.157, 0.169, 0.187, 0.205, 0.265, 0.536], "ri14": [0.414, 0.269, 0.22, 0.188, 0.172, 0.054, 0.005, 0.005, 0.011, 0.011, 0.005, 0.005, 0.005, 0.011, 0.016, 0.022, 0.027, 0.07, 0.086, 0.108, 0.14, 0.145, 0.151, 0.151, 0.167, 0.177, 0.21, 0.215, 0.215, 0.22, 0.242, 0.392]};
 function isleTopAt(I,wx){const im=IMG[I[1]],p=PROF[I[1]];if(!p||!im||!im.width)return isleTop(I);const w=im.width*I[2],h=im.height*I[2],u=Math.max(0,Math.min(.999,(wx-(I[0]-w/2))/w));return S+30-h+p[Math.floor(u*32)]*h+6}
 const isleTop=I=>S+30-((IMG[I[1]]&&IMG[I[1]].height)||200)*I[2]*I[3];
@@ -209,7 +226,7 @@ function mk(x,y){return{x,y,vx:0,vy:0,dir:1,air:100,breach:false,ph:0,startle:0}
 function build(n){
   chap=n;const C=CH[n];WW=C.ww;rnd=7+n;
   G={t:mk(500,700),c:null,act:'t',joy:0,shells:0,goal:0,sing:0,cd:0,munch:0,camX:0,camY:200,pelu:{x:700,y:S-120,dir:1},fx:[],rings:[],flags:{},idle:0,lastG:0,time:0,end:0,
-     note:{on:false,got:false},krill:[],nets:[],sh:[],upw:[],vents:[],curr:[],buoys:[],rocks:[],kelp:[],sea:[],stalks:[],zones:[],tunnels:[],hold:0,bu4:[],ships:[],cap:null,slow:false,scare:0,dip:0,arr:0,warnT:0,fol:[],chicks:[],isles:[],patches:[],charge:0,charging:false,fast:0,home:0,blowDone:{},reun:0};
+     note:{on:false,got:false},krill:[],nets:[],sh:[],upw:[],vents:[],curr:[],buoys:[],rocks:[],kelp:[],sea:[],stalks:[],zones:[],tunnels:[],hold:0,obs:[],photos:{},pics:[],slap:0,flash:0,bu4:[],ships:[],cap:null,slow:false,scare:0,dip:0,arr:0,warnT:0,fol:[],chicks:[],isles:[],patches:[],charge:0,charging:false,fast:0,home:0,blowDone:{},reun:0};
   for(let x=-200;x<WW+400;x+=260+R()*80)G.sea.push([x,'t0'+Math.floor(R()*5),R()<.5]);
   if(n===1){
     G.krill=[1700,2900,3900,5000,6200,7100].map((x,i)=>({x,home:H-(i==2||i==5?250:270),y:H-260,st:'hidden',t:R()*9,w:0}));
@@ -244,7 +261,7 @@ function build(n){
     G.vents=[];G.buoys=[900,6650];G.rocks=[[3000,'t08',1.2],[5200,'t10',1.25]];
     for(let x=300;x<WW;x+=500+R()*500)G.kelp.push([x,1+R()*.5,R()*6]);
     G.notePos={x:6950,y:S+220};
-  }else{
+  }else if(n===4){
     G.c={...mk(300,S+120),st:'follow',fr:0};
     G.bu4=[{x:1400,img:'b4_1'},{x:3000,img:'b4_2'},{x:5000,img:'b4_3'},{x:6900,img:'b4_4'}].map((b,i)=>({...b,i,on:false}));
     G.ships=[{x:2500,x0:1800,x1:3500,sp:150,img:'v2',s:1.2,dir:1},{x:4500,x0:3700,x1:5700,sp:120,img:'v6',s:1.3,dir:-1},{x:6300,x0:5800,x1:7300,sp:190,img:'v2',s:1.1,dir:1}];
@@ -252,8 +269,16 @@ function build(n){
     G.sh=[[1000,S+300],[1900,S+650],[2700,H-300],[3600,S+500],[4400,H-260],[5300,S+600],[6100,S+350],[7200,H-300]].map(([x,y])=>({x,y,got:false,t:R()*6}));
     for(let x=300;x<WW;x+=500+R()*500)G.kelp.push([x,1+R()*.5,R()*6]);
     G.notePos={x:8050,y:S+260};
+  }else{
+    G.c={...mk(300,S+120),st:'follow',fr:0};
+    G.pier={x0:2950,x1:4350,deck:S-95};G.florX=3600;G.fpose=0;G.fT=0;G.hyd={x:3780,y:S+330};
+    G.obs=[{x:2350,seen:false},{x:4950,seen:false}];G.photos={salto:false,cola:false};G.pics=[];G.song=false;G.slap=0;G.capX=null;G.flash=0;
+    G.vents=[1400,6200];G.buoys=[];G.rocks=[[1800,'t08',1.2],[5900,'t10',1.25]];
+    G.sh=[[900,S+300],[1700,S+620],[2700,H-300],[3300,S+520],[4200,H-280],[5300,S+420],[6000,S+700],[6700,S+300]].map(([x,y])=>({x,y,got:false,t:R()*6}));
+    for(let x=300;x<WW;x+=480+R()*480)G.kelp.push([x,1+R()*.6,R()*6]);
+    G.notePos={x:3650,y:S+250};
   }
-  G.camX=Math.max(0,Math.min(WW-VW,G.t.x-VW/2));G.camY=Math.max(-160,G.t.y-VH*.5);
+  G.camX=Math.max(0,Math.min(WW-VW,G.t.x-VW/2));G.camY=Math.max(n===6?-260:-160,G.t.y-VH*.5);
 }
 const A=()=>G.act==='t'?G.t:G.c;
 
@@ -293,7 +318,7 @@ const SYN={
   bite(){noise(.08,3000,3,.3)},chirp(){tone(1200,0,.12,'triangle',.08,1700);tone(1500,.12,.12,'triangle',.06,2000)},
   startle(){tone(500,0,.5,'sawtooth',.06,180)},peep(){tone(1900+Math.random()*300,0,.12,'triangle',.05,2500)},horn(){tone(110,0,.9,'sawtooth',.05);tone(165,0,.9,'sawtooth',.03)},free(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.4,'triangle',.1))},
   note(){[587,740,880,1175,1480].forEach((f,i)=>tone(f,i*.12,.7,'triangle',.12))},
-  tap(){tone(880,0,.12,'triangle',.06)}
+  tap(){tone(880,0,.12,'triangle',.06)},shutter(){noise(.06,4000,2,.5);setTimeout(()=>noise(.05,2500,2,.4),90)}
 };
 
 const SND={};for(const k of Object.keys(SYN))SND[k]=()=>{if(!sfx(k))SYN[k]()};
@@ -319,7 +344,7 @@ function input(){
 
 /* ---------- dialogue ---------- */
 const Q=[];let sayT=0;
-const PORT={pelu:['a/pelu.webp',4,2,'#ffe9b8'],chispa:['a/chispa.webp',4,3,'#d9f2ee'],tunka:['a/tunka.webp',4,3,'#cdeef0']};
+const PORT={flor:['a/flor.webp',5,2,'#fff1c9'],pelu:['a/pelu.webp',4,2,'#ffe9b8'],chispa:['a/chispa.webp',4,3,'#d9f2ee'],tunka:['a/tunka.webp',4,3,'#cdeef0']};
 function face(el,who,f){if(who==='capitana'){el.style.backgroundImage=`url(a/${f}.webp)`;el.style.backgroundColor='#ffd9c7';el.style.backgroundSize='190%';el.style.backgroundPosition='50% 4%';return}const[u,c,r,bg]=PORT[who];el.style.backgroundImage=`url(${u})`;el.style.backgroundColor=bg;el.style.backgroundSize=`${c*100}% ${r*100}%`;el.style.backgroundPosition=`${(f%c)*100/(c-1)}% ${Math.floor(f/c)*100/(r-1)}%`}
 function say(txt,who='pelu',pose=4,key){if(key){if(G.flags[key])return;G.flags[key]=1}Q.push([txt,who,pose,T]);while(Q.length>3)Q.shift()}
 function sayTick(dt){
@@ -339,7 +364,7 @@ let lastAct='';
 function actUI(){
   let k,img,lab,p=0;
   if(ctx){p=ctx.type==='bite'?ctx.n.pc:ctx.type==='bubble'?ctx.n.pt:0;k='c'+ctx.type;img=ctx.type==='bite'?'u_knot':ctx.type==='bubble'?'u_burst':ctx.type==='blow'?'u_fact':'u_paw';lab=ctx.type==='bite'?'Morder':ctx.type==='bubble'?'Burbujas':ctx.type==='blow'?'¿Quién sopla?':'Ayudar'}
-  else if(G.act==='c'){k='cb';img='u_burst';lab='Burbujas'}else{k='s';img='note_gold';lab='Cantar'}
+  else if(G.act==='c'){k='cb';img='u_burst';lab='Burbujas'}else if(chap===6&&G.t.y<S+90&&!G.t.breach){k='sl';img='splash_1';lab='Coletazo'}else{k='s';img='note_gold';lab='Cantar'}
   if(G.charging)p=G.charge;$('act').style.setProperty('--p',p);
   const key=k+(G.cd>0&&!ctx);if(key===lastAct)return;lastAct=key;
   $('actI').src='a/'+img+'.webp';$('actL').textContent=lab;$('act').classList.toggle('ctx',!!ctx);$('act').classList.toggle('cd',G.cd>0&&!ctx);
@@ -353,6 +378,7 @@ function actDown(){
     if(ctx.type==='bite'){ctx.n.pc=Math.min(1,ctx.n.pc+.3);G.c.bite=.6;SND.bite();puff(ctx.n.x,ctx.n.y,6,'spark','#F4E8D0');checkNet(ctx.n);return}}
   if(G.act==='c'){if(G.cd>0)return;G.cd=.5;bubbleBurst(G.c);SND.chirp();return}
   if(chap===3&&G.act==='t'){G.charging=true;G.charge=0;return}
+  if(chap===6&&G.act==='t'&&G.t.y<S+90&&!G.t.breach){if(G.cd<=0)doSlap();return}
   if(G.cd>0)return;doSing();
 }
 function actUp(){if(!G)return;G.hold=0;if(G.charging){G.charging=false;if(mode==='play')guidePulse()}}
@@ -361,6 +387,8 @@ function doSing(){
   const t=G.t;G.sing=.9;G.cd=1.1;G.rings.push({x:t.x+t.dir*150,y:t.y-10,t:0});SND.sing();
   let woke=0;
   for(const k of G.krill)if(k.st==='hidden'&&Math.hypot(k.x-t.x,k.y-t.y)<560){k.st='awake';k.w=0;woke++}
+  if(chap===6&&!G.song&&Math.hypot(t.x-G.hyd.x,t.y-G.hyd.y)<450){G.song=true;G.goal++;fpose(9,3);setTimeout(SND.free,500);say('¡El hidrófono grabó tu canto! ¡Suena precioso!','flor',9)}
+  else if(chap===6&&!G.song)say('Canta cerca del hidrófono que cuelga del muelle para que Flor grabe tu voz.','pelu',4,'hyd');
   if(chap===4){G.arr=6;say('Tu canto ilumina el camino hacia la próxima boya.','pelu',6,'arr')}
   let found=0;for(const n of G.nets)if(!n.seen&&Math.hypot(n.x-t.x,n.y-t.y)<850){n.seen=true;found++}
   if(woke){setTimeout(SND.wake,300);say('¡Mira cómo sube el krill! Ahora nada a través de él para comer.','pelu',6,'woke')}
@@ -456,6 +484,7 @@ function update(dt){
         else{G.note.on=true;say('¡Lo lograste! Algo brilla al final de Punta Angamos. ¡Ve a verlo!','pelu',4)}}}}
   if(chap===3)penguins(dt);
   if(chap===4)port(dt);
+  if(chap===6)muelle(dt);
   if(chap===3&&Math.abs(G.t.x-1300)<400)say('Los pingüinos de Humboldt viven solo en las costas de Chile y Perú.','pelu',6,'sign');
   for(const n of G.nets)if(n.done)n.ft+=dt;
   G.joy+=(Math.max(0,G.goal/CH[chap].goalN*100-G.dip)-G.joy)*Math.min(1,dt*2);
@@ -474,7 +503,7 @@ function update(dt){
   // pelu
   const p=G.pelu,ptx=a.x+a.dir*320;p.dir=ptx>p.x?1:-1;p.x+=(ptx-p.x)*Math.min(1,dt*1.2);p.y=S-125+Math.sin(T*2.2)*16;
   // camera
-  let ty=a.y-VH*.5;ty=Math.max(-160,Math.min(H-VH,ty));if(a.air<25)ty=Math.min(ty,S-160);
+  let ty=a.y-VH*(chap===6?.6:.5);ty=Math.max(chap===6?-260:-160,Math.min(H-VH,ty));if(a.air<25)ty=Math.min(ty,S-160);
   const tx2=Math.max(0,Math.min(WW-VW,a.x-VW/2+a.dir*VW*.12));
   G.camX+=(tx2-G.camX)*Math.min(1,dt*3);G.camY+=(ty-G.camY)*Math.min(1,dt*3);
   sayTick(dt);hud();actUI();
@@ -507,6 +536,25 @@ function guidePulse(){const t=G.t,r=290+360*G.charge;G.rings.push({x:t.x,y:t.y-1
   if(n){setTimeout(SND.wake,250);say(n>1?'¡Te siguen! Nada despacito hacia la roca de las familias, al final.':'¡La cría te escuchó y te sigue! Llévala despacito a la roca de las familias, al final.','pelu',6)}
   else if(G.charge<.6)say('Mantén el botón apretado: tu canto llegará más lejos.','pelu',4,'hold');
   G.charge=0}
+
+/* ---------- chapter 6: muelle fiscal ---------- */
+const inObs=x=>G.obs.find(o=>Math.abs(x-o.x)<320);
+function fpose(p,t){G.fpose=p;G.fT=t}
+function muelle(dt){const t=G.t;G.fT=Math.max(0,G.fT-dt);G.slap=Math.max(0,G.slap-dt);G.flash=Math.max(0,G.flash-dt*2);$('flash').style.opacity=G.flash*.8;
+  const o=inObs(t.x);
+  if(o&&!o.seen&&t.y<S+70&&!t.breach){o.seen=true;G.goal++;fpose(1,2.6);SND.free();say(G.obs.every(q=>q.seen)?'¡Te vi otra vez! Ya tengo los dos avistamientos.':'¡Te vi con mis binoculares! Avistamiento registrado.','flor',1)}
+  if(o&&t.breach&&!G.photos.salto)photo('salto');
+  if(!o&&t.breach&&!G.photos.salto)say('¡Qué salto! Pero hazlo dentro de un círculo para que Flor alcance a fotografiarte.','pelu',4,'farjump');
+  if(G.goal>=5&&G.capX===null){G.capX=G.pier.x1+250;say('Flor, voy a mostrar tus pruebas en la Capitanía. ¡Todo el puerto sabrá que aquí viven ballenas!','capitana','cr12');say('¡Gracias, Tunka! ¡Ahora somos amigas!','flor',8);say('Mira lo que brilla bajo el muelle.','pelu',6);G.note.on=true;fpose(8,99)}
+  if(G.capX!==null)G.capX+=(3330-G.capX)*Math.min(1,dt*1.2);
+  if(Math.abs(t.x-G.florX)<1600)say('¡Ahí está! ¡Ven más cerca del muelle!','flor',4,'f1');
+}
+function photo(kind){G.photos[kind]=true;G.goal++;G.flash=1;fpose(3,2.4);SND.shutter();G.snap=kind;
+  say(kind==='salto'?'¡Click! ¡Qué salto más alto! Foto guardada.':'¡Click! ¡Ese coletazo salió perfecto!','flor',3)}
+function doSlap(){const t=G.t;G.slap=.9;G.cd=.9;setTimeout(()=>{if(!G||mode!=='play')return;splash(t.x-t.dir*200);const o=inObs(t.x);if(o&&!G.photos.cola)photo('cola');else if(!o)say('¡Buen coletazo! Hazlo dentro de un círculo para la foto de Flor.','pelu',4,'farslap')},300)}
+function snapNow(){const t=G.t,k=G.snap;G.snap=null;try{const c=document.createElement('canvas');c.width=400;c.height=280;const g=c.getContext('2d'),w=760,h=532;
+  g.drawImage(cv,((t.x-w/2)-G.camX)*sc+ox,((Math.min(t.y,S+60)-h*.62)-G.camY)*sc+oy,w*sc,h*sc,0,0,400,280);const u=c.toDataURL('image/jpeg',.8);G.pics.push(u);
+  $('polI').src=u;$('polT').textContent=k==='salto'?'¡Un salto!':'¡Un coletazo!';$('pol').classList.add('on');setTimeout(()=>$('pol').classList.remove('on'),3200)}catch(e){}}
 
 /* ---------- chapter 4: port ---------- */
 function port(dt){const t=G.t;
@@ -595,7 +643,7 @@ function draw(){
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#041e30';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(sc,0,0,sc,ox,oy);cx.save();cx.beginPath();cx.rect(0,0,VW,VH);cx.clip();
   const cX=G.camX,cY=G.camY,C=CH[chap];
-  if(cY<S){const g=cx.createLinearGradient(0,-cY-300,0,S-cY);g.addColorStop(0,'#8fc6ef');g.addColorStop(1,'#cfe6f2');cx.fillStyle=g;cx.fillRect(0,0,VW,S-cY);if(chap===3)band(IMG.i_mid,0,0,1920,1080,S-700,720,.1);else if(chap===4)band(IMG.q_mid,0,0,1920,1080,S-700,720,.1);else band(IMG.bg_surface,0,0,1920,620,S-640,640,.08)}
+  if(cY<S){const g=cx.createLinearGradient(0,-cY-300,0,S-cY);g.addColorStop(0,'#8fc6ef');g.addColorStop(1,'#cfe6f2');cx.fillStyle=g;cx.fillRect(0,0,VW,S-cY);if(chap===3)band(IMG.i_mid,0,0,1920,1080,S-700,720,.1);else if(chap===4)band(IMG.q_mid,0,0,1920,1080,S-700,720,.1);else if(chap===6)band(IMG.m_sky,0,0,1250,440,S-650,660,.08);else band(IMG.bg_surface,0,0,1920,620,S-640,640,.08)}
   band(IMG[C.bg],0,C.bgY||0,1920,1080-(C.bgY||0),S,H-S+20,.22);
   if(chap===1)band(IMG.bg_distant,0,200,1920,880,H-820,830,.45,.95);
   const fogA=Math.max(0,1-G.joy/100)*C.fog;
@@ -611,6 +659,21 @@ function draw(){
   for(const cu of G.curr)if(vis(cu.x,400))spr('swirl_1',cu.x,cu.y,1.6,false,-T*1.6,.85);
   for(const b of G.buoys)if(vis(b,300)){spr('t15',b,S+38+Math.sin(T*1.8+b)*8,.8,false,Math.sin(T*1.3+b)*.06,1,'b')}
   for(const I of G.isles)if(vis(I[0],500))spr(I[1],I[0],S+30,I[2],false,0,1,'b');
+  if(chap===6){const P=G.pier;
+    for(const o of G.obs)if(vis(o.x,500)){cx.save();cx.setLineDash([26,16]);cx.lineDashOffset=-T*40;cx.lineWidth=7;cx.strokeStyle=o.seen?'rgba(73,194,189,.9)':'rgba(246,231,200,.9)';cx.beginPath();cx.ellipse(o.x,S+26,300,70,0,0,7);cx.stroke();cx.restore();
+      const ic=[];if(!o.seen)ic.push('m_bino');if(!G.photos.salto||!G.photos.cola)ic.push('m_cam');ic.forEach((n,i)=>spr(n,o.x+(i-(ic.length-1)/2)*110,S-150+Math.sin(T*3+i)*8,.3));if(o.seen)spr('m_bino',o.x,S-150,.26,false,0,.35)}
+    if(vis((P.x0+P.x1)/2,1400)){
+      for(let x=P.x0+20;x<=P.x1;x+=230){cx.fillStyle='#3d2c1f';cx.fillRect(x-16,P.deck,32,H-60-P.deck);cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(x+6,P.deck,10,H-60-P.deck);spr('m_post',x,S+110,.62,false,0,1,'b')}
+      cx.strokeStyle='#1d2a33';cx.lineWidth=4;cx.beginPath();cx.moveTo(G.hyd.x,P.deck+30);cx.quadraticCurveTo(G.hyd.x+20,(P.deck+G.hyd.y)/2,G.hyd.x,G.hyd.y-60);cx.stroke();spr('m_hydro',G.hyd.x,G.hyd.y,.42);
+      if(!G.song){cx.strokeStyle='rgba(157,217,210,.7)';cx.lineWidth=5;for(let i=1;i<=3;i++){const r=(i*45+T*50)%140;cx.globalAlpha=1-r/140;cx.beginPath();cx.arc(G.hyd.x,G.hyd.y,r+30,0,7);cx.stroke()}cx.globalAlpha=1}
+      for(let x=P.x0;x<P.x1;x+=180)spr('m_rail',x+90,P.deck+6,.5,false,0,1,'b');
+      const g=cx.createLinearGradient(0,P.deck,0,P.deck+46);g.addColorStop(0,'#a57b4f');g.addColorStop(1,'#6b4a2e');cx.fillStyle=g;cx.fillRect(P.x0-40,P.deck,P.x1-P.x0+80,46);
+      cx.strokeStyle='rgba(40,25,15,.55)';cx.lineWidth=3;for(let x=P.x0-40;x<P.x1+40;x+=60){cx.beginPath();cx.moveTo(x,P.deck);cx.lineTo(x,P.deck+46);cx.stroke()}
+      cx.fillStyle='#4a3424';cx.fillRect(P.x0-40,P.deck+40,P.x1-P.x0+80,12);
+      spr('m_ring',P.x0+260,P.deck-70,.26);spr('m_bitt',P.x1-120,P.deck+6,.3,false,0,1,'b');
+      const fp=G.fT>0?G.fpose:(Math.abs(G.t.x-G.florX)<900?(Math.floor(T*.8)%3===0?4:0):(Math.floor(T*.5)%2?1:0));
+      cell('flor',fp,G.florX,P.deck-300*.66/2+6,.66,G.t.x<G.florX);
+      if(G.capX!==null)spr('cr12',G.capX,P.deck+6,.6,true,0,1,'b')}}
   if(chap===4){const nb=G.bu4.find(b=>!b.on);
     for(const b of G.bu4){if(!vis(b.x,300))continue;const y=S+44+Math.sin(T*1.8+b.x)*7;
       if(b===nb){cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(b.x,y-90,0,b.x,y-90,230);g.addColorStop(0,'rgba(73,194,189,.55)');g.addColorStop(1,'rgba(73,194,189,0)');cx.fillStyle=g;cx.fillRect(b.x-240,y-330,480,480);cx.restore();
@@ -655,7 +718,7 @@ function draw(){
     spr(f,c.x,c.y,f==='pc10'?.36:.4,c.dir<0,f==='pc10'?Math.sin(T*4+c.i)*.06:0,1,f==='pc10'?'c':'b')}
   // characters: inactive first
   const drawT=()=>{const t=G.t;let f,rot=0,bob=0;const sp=Math.hypot(t.vx,t.vy);
-    if(t.startle>0||G.scare>.5)f=10;else if(t.breach)f=11;else if(G.sing>0)f=7;else if(G.munch>0)f=8;
+    if(t.startle>0||G.scare>.5)f=10;else if(t.breach)f=11;else if(G.slap>0)f=9;else if(G.sing>0)f=7;else if(G.munch>0)f=8;
     else if(t.vy>300&&t.vy>Math.abs(t.vx)*1.3)f=5;else if(t.vy<-300&&-t.vy>Math.abs(t.vx)*1.3)f=6;
     else{f=[0,1,2,1][Math.floor(t.ph*.9)%4];bob=Math.sin(t.ph)*7;rot=(Math.max(-.35,Math.min(.35,Math.atan2(t.vy,Math.abs(t.vx)+300)))+Math.sin(t.ph)*.035*(sp>40?1:.4))*t.dir}
     if(f===11)rot=t.vy*.0004*t.dir;
@@ -688,6 +751,7 @@ function draw(){
   if(G.note.on&&!G.note.got&&G.notePos.x-cX>VW){const y=Math.max(150,Math.min(VH-150,G.notePos.y-cY));cx.save();cx.translate(VW-70+Math.sin(T*6)*8,y);cx.fillStyle='#E7B35A';cx.strokeStyle='#162E46';cx.lineWidth=5;cx.beginPath();cx.moveTo(40,0);cx.lineTo(-20,-34);cx.lineTo(-20,34);cx.closePath();cx.fill();cx.stroke();cx.restore()}
   if(chap===3)for(const c of G.chicks){if(c.st!=='lost'&&c.st!=='wait')continue;const sx=c.x-cX;if(sx>-40&&sx<VW+40)continue;const y=Math.max(160,Math.min(VH-200,c.y-cY-80));spr('g_chirp',sx<0?70:VW-70,y+Math.sin(T*5)*8,.32,sx<0)}
   cx.restore();
+  if(G.snap){cx.setTransform(1,0,0,1,0,0);snapNow()}
   if(joy.id!==null){cx.setTransform(1,0,0,1,0,0);const d=dpr;cx.globalAlpha=.5;cx.fillStyle='#0B6F8A';cx.strokeStyle='#F6E7C8';cx.lineWidth=4*d;cx.beginPath();cx.arc(joy.bx*d,joy.by*d,Math.min(innerWidth,innerHeight)*.16*d,0,7);cx.fill();cx.stroke();cx.globalAlpha=.9;cx.fillStyle='#F6E7C8';cx.beginPath();cx.arc(joy.x*d,joy.y*d,30*d,0,7);cx.fill();cx.globalAlpha=1}
 }
 
@@ -703,7 +767,7 @@ function hud(){
 /* ---------- progress + screens ---------- */
 let done=[];try{done=JSON.parse(localStorage.getItem('tunka.done')||'[]')}catch(e){}
 function saveDone(n){if(!done.includes(n))done.push(n);try{localStorage.setItem('tunka.done',JSON.stringify(done))}catch(e){}}
-function chMenu(){$('chs').innerHTML=[1,2,3,4].map(n=>`<button class="ch" data-n="${n}"><img src="a/${CH[n].noteImg}.webp" alt=""><span><small>Capítulo ${n}</small><b>${CH[n].name}</b><small>${CH[n].sub}</small></span>${done.includes(n)?'<i>¡Listo!</i>':''}</button>`).join('')+`<button class="ch" id="chBlow"><img src="a/u_fact.webp" alt=""><span><small>Nivel extra</small><b>¿Quién sopla?</b><small>Reconoce ballenas por su soplo</small></span></button>`;
+function chMenu(){$('chs').innerHTML=ORDER.map(n=>`<button class="ch" data-n="${n}"><img src="a/${CH[n].noteImg}.webp" alt=""><span><small>Capítulo ${n}</small><b>${CH[n].name}</b><small>${CH[n].sub}</small></span>${done.includes(n)?'<i>¡Listo!</i>':''}</button>`).join('')+`<button class="ch" id="chBlow"><img src="a/u_fact.webp" alt=""><span><small>Nivel extra</small><b>¿Quién sopla?</b><small>Reconoce ballenas por su soplo</small></span></button>`;
   $('chBlow').onclick=()=>{audioInit();SND.tap();openBlow(5,'title')};
   for(const b of document.querySelectorAll('.ch[data-n]'))b.onclick=()=>{audioInit();if(AC&&AC.state==='suspended')AC.resume();SND.tap();tryFs();begin(+b.dataset.n)}}
 let si=0;
@@ -714,12 +778,13 @@ $('story').onclick=()=>{SND.tap();if(++si<3)story();else start()};
 function start(){show(null);mode='play';$('hud').classList.add('on');$('act').classList.add('on');$('swap').classList.remove('on');CH[chap].intro()}
 function showEnd(){if(mode==='end')return;mode='end';saveDone(chap);$('hud').classList.remove('on');$('say').classList.remove('on');Q.length=0;sayT=0;const C=CH[chap];
   $('eH').textContent='¡'+C.note+' recuperada!';const s=G.time|0,tm=(s/60|0)+':'+String(s%60).padStart(2,'0');
-  $('eStats').innerHTML=`<b>Notas del Mar: ${chap} de 7</b> · ${['','Krill','Redes recogidas','Crías en casa','Boyas de la Ruta Segura'][chap]}: <b>${G.goal}</b> · Conchas: <b>${G.shells}</b> de ${G.sh.length} · Tiempo: <b>${tm}</b>`;
+  $('eStats').innerHTML=`<b>Notas del Mar: ${new Set([...done,chap]).size} de 7</b> · ${['','Krill','Redes recogidas','Crías en casa','Boyas de la Ruta Segura','','Pruebas para Flor'][chap]}: <b>${G.goal}</b> · Conchas: <b>${G.shells}</b> de ${G.sh.length} · Tiempo: <b>${tm}</b>`;
   $('eYaku').textContent='Abuela Yaku: '+C.yaku;$('eFact').textContent='¿Sabías que? '+C.facts[Math.floor(Math.random()*C.facts.length)];
-  $('nDots').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<chap?'got':''}"></i>`).join('');
-  $('bNextCh').style.display=CH[chap+1]?'':'none';show('end')}
+  $('nDots').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<new Set([...done,chap]).size?'got':''}"></i>`).join('');
+  $('ePics').innerHTML=chap===6&&G.pics?G.pics.map(u=>`<img src="${u}" alt="Foto de Flor">`).join(''):'';
+  $('bNextCh').style.display=ORDER[ORDER.indexOf(chap)+1]?'':'none';show('end')}
 $('bAgain').onclick=()=>{SND.tap();begin(chap);si=2;start()};
-$('bNextCh').onclick=()=>{SND.tap();begin(chap+1)};
+$('bNextCh').onclick=()=>{SND.tap();begin(ORDER[ORDER.indexOf(chap)+1])};
 $('bHome').onclick=()=>{SND.tap();mode='title';$('hud').classList.remove('on');$('act').classList.remove('on');$('swap').classList.remove('on');$('say').classList.remove('on');chMenu();show('title')};
 $('bSnd').onclick=()=>{audioInit();muted=!muted;if(M)M.gain.value=muted?0:.8;if(AMB){if(muted)AMB.pause();else if(AMB.ok)AMB.play().catch(()=>{})}$('sndW').style.display=muted?'none':''};
 function tryFs(){const d=document.documentElement;try{const p=d.requestFullscreen&&d.requestFullscreen();if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}

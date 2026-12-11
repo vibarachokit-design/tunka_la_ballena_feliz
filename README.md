@@ -19,9 +19,10 @@ Es una página web sin dependencias: basta abrir `index.html` en un navegador. P
 | Capítulo 2 | Bosque de Huiros | Nota de la Ayuda | Rescatar a Chispa, alternar personajes y liberar redes fantasma |
 | Capítulo 3 | Isla de los Pingüinos | Nota de la Familia | Canto guía cargado para llevar a las crías con sus familias |
 | Capítulo 4 | El Puerto | Nota del Respeto | Ruta Segura con boyas en orden, esquivar el ruido de los barcos |
+| Capítulo 6 | El Muelle Fiscal | Nota de la Amistad | Avistamientos, fotos de salto y coletazo para Flor, canto en el hidrófono |
 | Nivel extra | Costa | — | «¿Quién sopla?»: reconocer ballenas por la forma de su soplo |
 
-Los capítulos 5 al 7 (El Morro, el Muelle Fiscal y la Plaza) están descritos en [`diseno/historia.md`](diseno/historia.md).
+Los capítulos 5 y 7 (El Morro y la Plaza) están descritos en [`diseno/historia.md`](diseno/historia.md).
 
 ## Estructura
 
